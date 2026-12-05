@@ -84,6 +84,7 @@ function setupLevel() {
 
         resources = 5;
     } else {
+        // Level 2: Advanced rescue mission.
         civilians = [
             createCivilian(75, 75),
             createCivilian(75, 175),
@@ -144,10 +145,6 @@ function updateHUD() {
         rescued + "/" + civilians.length;
 
     resourcesText.textContent = resources;
-
-    console.log(
-        `Level: ${level} | Score: ${score} | Rescued: ${rescued}/${civilians.length}`
-    );
 }
 
 function drawMap() {
@@ -210,7 +207,7 @@ function drawMap() {
         ctx.fill();
     });
 
-    safeZones.forEach(zone => {
+    safeZones.forEach((zone, index) => {
         ctx.fillStyle = "#20bf6b";
         ctx.beginPath();
         ctx.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
@@ -220,6 +217,11 @@ function drawMap() {
         ctx.font = "bold 12px Arial";
         ctx.textAlign = "center";
         ctx.fillText("SAFE", zone.x, zone.y + 4);
+
+        if (level === 2) {
+            ctx.font = "10px Arial";
+            ctx.fillText("ZONE " + (index + 1), zone.x, zone.y + 18);
+        }
     });
 
     switches.forEach(sw => {
@@ -230,6 +232,14 @@ function drawMap() {
         ctx.font = "bold 11px Arial";
         ctx.textAlign = "center";
         ctx.fillText("SW", sw.x, sw.y + 4);
+
+        ctx.fillStyle = "white";
+        ctx.font = "10px Arial";
+        ctx.fillText(
+            sw.activated ? "ACTIVE" : "SWITCH",
+            sw.x,
+            sw.y + 27
+        );
     });
 
     gates.forEach(gate => {
@@ -580,6 +590,21 @@ function findPath(civilian, destination) {
     return null;
 }
 
+function activateSwitch(sw) {
+    if (sw.activated) return;
+
+    sw.activated = true;
+
+    gates.forEach(gate => {
+        gate.open = true;
+    });
+
+    message.textContent =
+        "Switch activated! Gate opened successfully.";
+
+    drawGame();
+}
+
 function handleClick(event) {
     if (!gameStarted || gameOver) return;
 
@@ -599,7 +624,7 @@ function handleClick(event) {
             selectedCivilian = civilian;
 
             message.textContent =
-                "Civilian selected! Click a destination for automatic route planning.";
+                "Civilian selected! Click a safe destination.";
 
             drawGame();
             return;
@@ -611,16 +636,7 @@ function handleClick(event) {
             !sw.activated &&
             distance(sw, { x, y }) < 25
         ) {
-            sw.activated = true;
-
-            gates.forEach(gate => {
-                gate.open = true;
-            });
-
-            message.textContent =
-                "Switch activated! Gate is now open.";
-
-            drawGame();
+            activateSwitch(sw);
             return;
         }
     }
@@ -634,7 +650,8 @@ function handleClick(event) {
     }
 
     if (level === 2 && resources <= 0) {
-        message.textContent = "No resources remaining!";
+        message.textContent =
+            "No resources remaining! You cannot plan another route.";
         return;
     }
 
@@ -659,7 +676,9 @@ function handleClick(event) {
     drawGame();
 
     message.textContent =
-        "Safe route planned successfully!";
+        level === 2
+            ? "Level 2 route planned! 1 resource used."
+            : "Safe route planned successfully!";
 }
 
 function moveCivilians(delta) {
@@ -714,14 +733,7 @@ function moveCivilians(delta) {
                 !sw.activated &&
                 distance(civilian, sw) < 20
             ) {
-                sw.activated = true;
-
-                gates.forEach(gate => {
-                    gate.open = true;
-                });
-
-                message.textContent =
-                    "Switch activated! Gate opened.";
+                activateSwitch(sw);
             }
         });
 
@@ -739,14 +751,11 @@ function moveCivilians(delta) {
                 civilian.x = zone.x;
                 civilian.y = zone.y;
 
-                // Level 1 rescue bonus.
-                const rescuePoints = level === 1 ? 150 : 100;
+                const rescuePoints = level === 2 ? 200 : 150;
                 score += rescuePoints;
 
                 message.textContent =
-                    level === 1
-                        ? `Civilian rescued! +${rescuePoints} points (including Level 1 bonus)`
-                        : "Civilian successfully rescued! +100 points";
+                    `Civilian rescued! +${rescuePoints} points`;
 
                 updateHUD();
                 break;
@@ -770,25 +779,23 @@ function winGame() {
     gameWon = true;
     gameStarted = false;
 
-    // Bonus for completing Level 1.
     if (level === 1) {
         score += 250;
-    }
 
-    // Remaining-time bonus.
-    score += time * 5;
-
-    updateHUD();
-
-    if (level === 1) {
         message.textContent =
             "LEVEL 1 COMPLETED! +250 completion bonus! Click Next Level.";
 
         nextBtn.disabled = false;
     } else {
+        score += 500;
+
         message.textContent =
-            "CONGRATULATIONS! ALL LEVELS COMPLETED!";
+            "LEVEL 2 COMPLETED! +500 completion bonus! Congratulations!";
     }
+
+    score += time * 5;
+
+    updateHUD();
 }
 
 function loseGame(reason) {
@@ -849,8 +856,8 @@ function startGame() {
 
     message.textContent =
         level === 1
-            ? "Level 1 started! Rescue all 5 civilians and earn bonus points."
-            : "Level 2 started! Activate switches and rescue everyone.";
+            ? "Level 1 started! Rescue all 5 civilians."
+            : "Level 2 started! Rescue all 6 civilians, activate the switch and manage your resources.";
 
     startBtn.disabled = true;
     lastTime = performance.now();
@@ -875,7 +882,7 @@ function restartGame() {
     setupLevel();
 
     message.textContent =
-        "Level 1: Rescue 5 civilians, avoid fires and reach the safe zone. Press Start Game.";
+        "Level 1: Rescue 5 civilians and reach the safe zone.";
 
     drawGame();
 }
@@ -900,7 +907,7 @@ function nextLevel() {
     setupLevel();
 
     message.textContent =
-        "Level 2! Activate switches, open gates and rescue all 6 civilians.";
+        "Level 2: Rescue 6 civilians, activate the switch and open the gate.";
 
     drawGame();
 }
@@ -919,4 +926,5 @@ message.textContent =
 drawGame();
 
 requestAnimationFrame(gameLoop);
+
 
