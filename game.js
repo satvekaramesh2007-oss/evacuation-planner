@@ -1,5 +1,4 @@
 
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -39,6 +38,63 @@ let gates = [];
 
 let lastTime = 0;
 let timerAccumulator = 0;
+
+// SOUND EFFECTS
+let audioContext = null;
+
+function playSound(type) {
+    try {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        if (!audioContext) {
+            audioContext = new AudioContextClass();
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const soundSettings = {
+            click: { frequency: 500, duration: 0.08 },
+            rescue: { frequency: 850, duration: 0.25 },
+            switch: { frequency: 650, duration: 0.3 },
+            win: { frequency: 1000, duration: 0.6 },
+            lose: { frequency: 180, duration: 0.6 }
+        };
+
+        const sound = soundSettings[type];
+        if (!sound) return;
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.type = "sine";
+
+        oscillator.frequency.setValueAtTime(
+            sound.frequency,
+            audioContext.currentTime
+        );
+
+        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + sound.duration
+        );
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + sound.duration);
+
+    } catch (error) {
+        console.warn("Sound playback unavailable:", error);
+    }
+}
 
 function createCivilian(x, y) {
     return {
@@ -85,6 +141,7 @@ function setupLevel() {
         ];
 
         resources = 5;
+
     } else {
         civilians = [
             createCivilian(75, 75),
@@ -778,6 +835,8 @@ function activateSwitch(sw) {
         gate.open = true;
     });
 
+    playSound("switch");
+
     updateHUD();
     drawGame();
 
@@ -933,6 +992,8 @@ function moveCivilians(delta) {
                 const rescuePoints = level === 2 ? 200 : 150;
                 score += rescuePoints;
 
+                playSound("rescue");
+
                 if (level === 2) {
                     recoverResource();
                 }
@@ -955,8 +1016,6 @@ function moveCivilians(delta) {
         return;
     }
 
-    // If no resources are left and no civilian is moving,
-    // the player cannot plan another route.
     if (
         level === 2 &&
         resources <= 0 &&
@@ -976,7 +1035,6 @@ function winGame() {
     gameStarted = false;
     selectedCivilian = null;
 
-    // Stop all civilian movement.
     civilians.forEach(civilian => {
         civilian.moving = false;
         civilian.route = [];
@@ -989,6 +1047,7 @@ function winGame() {
             "LEVEL 1 COMPLETED! +250 completion bonus! Click Next Level.";
 
         nextBtn.disabled = false;
+
     } else {
         score += 500;
 
@@ -996,8 +1055,9 @@ function winGame() {
             "LEVEL 2 COMPLETED! +500 completion bonus! Congratulations!";
     }
 
-    // Time bonus.
     score += time * 5;
+
+    playSound("win");
 
     startBtn.disabled = true;
 
@@ -1013,11 +1073,12 @@ function loseGame(reason) {
     gameStarted = false;
     selectedCivilian = null;
 
-    // Stop all civilian movement.
     civilians.forEach(civilian => {
         civilian.moving = false;
         civilian.route = [];
     });
+
+    playSound("lose");
 
     startBtn.disabled = true;
     nextBtn.disabled = true;
@@ -1074,6 +1135,8 @@ function gameLoop(timestamp) {
 function startGame() {
     if (gameOver) return;
 
+    playSound("click");
+
     gameStarted = true;
 
     message.textContent =
@@ -1086,6 +1149,8 @@ function startGame() {
 }
 
 function restartGame() {
+    playSound("click");
+
     level = 1;
     score = 0;
     time = 90;
@@ -1111,6 +1176,8 @@ function restartGame() {
 
 function nextLevel() {
     if (level !== 1 || !gameWon || !gameOver) return;
+
+    playSound("click");
 
     level = 2;
     time = 120;
