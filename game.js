@@ -1,5 +1,4 @@
 
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -82,6 +81,8 @@ function setupLevel() {
             { x: 300, y: 50, w: 50, h: 100 },
             { x: 450, y: 200, w: 100, h: 50 }
         ];
+
+        resources = 5;
     } else {
         civilians = [
             createCivilian(75, 75),
@@ -738,10 +739,14 @@ function moveCivilians(delta) {
                 civilian.x = zone.x;
                 civilian.y = zone.y;
 
-                score += 100;
+                // Level 1 rescue bonus.
+                const rescuePoints = level === 1 ? 150 : 100;
+                score += rescuePoints;
 
                 message.textContent =
-                    "Civilian successfully rescued! +100 points";
+                    level === 1
+                        ? `Civilian rescued! +${rescuePoints} points (including Level 1 bonus)`
+                        : "Civilian successfully rescued! +100 points";
 
                 updateHUD();
                 break;
@@ -765,13 +770,19 @@ function winGame() {
     gameWon = true;
     gameStarted = false;
 
+    // Bonus for completing Level 1.
+    if (level === 1) {
+        score += 250;
+    }
+
+    // Remaining-time bonus.
     score += time * 5;
 
     updateHUD();
 
     if (level === 1) {
         message.textContent =
-            "LEVEL 1 COMPLETED! Click Next Level.";
+            "LEVEL 1 COMPLETED! +250 completion bonus! Click Next Level.";
 
         nextBtn.disabled = false;
     } else {
@@ -788,7 +799,6 @@ function loseGame(reason) {
     nextBtn.disabled = true;
 }
 
-// Improved timer with MM:SS display and automatic game stop.
 function updateTimer(delta) {
     timerAccumulator += delta;
 
@@ -838,7 +848,9 @@ function startGame() {
     gameStarted = true;
 
     message.textContent =
-        "Mission started! Rescue all civilians.";
+        level === 1
+            ? "Level 1 started! Rescue all 5 civilians and earn bonus points."
+            : "Level 2 started! Activate switches and rescue everyone.";
 
     startBtn.disabled = true;
     lastTime = performance.now();
@@ -863,7 +875,7 @@ function restartGame() {
     setupLevel();
 
     message.textContent =
-        "Game restarted! Press Start Game.";
+        "Level 1: Rescue 5 civilians, avoid fires and reach the safe zone. Press Start Game.";
 
     drawGame();
 }
@@ -888,7 +900,7 @@ function nextLevel() {
     setupLevel();
 
     message.textContent =
-        "Level 2! Activate switches and rescue everyone.";
+        "Level 2! Activate switches, open gates and rescue all 6 civilians.";
 
     drawGame();
 }
@@ -900,6 +912,11 @@ restartBtn.addEventListener("click", restartGame);
 nextBtn.addEventListener("click", nextLevel);
 
 setupLevel();
+
+message.textContent =
+    "Level 1: Rescue 5 civilians, avoid fires and reach the safe zone.";
+
 drawGame();
 
 requestAnimationFrame(gameLoop);
+
