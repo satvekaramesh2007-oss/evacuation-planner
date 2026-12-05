@@ -1,4 +1,5 @@
 
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -17,6 +18,7 @@ const TILE = 50;
 const COLS = 16;
 const ROWS = 10;
 const CIVILIAN_RADIUS = 12;
+const MAX_RESOURCES = 6;
 
 let level = 1;
 let score = 0;
@@ -130,7 +132,7 @@ function setupLevel() {
             }
         ];
 
-        resources = 3;
+        resources = 4;
     }
 
     updateHUD();
@@ -155,21 +157,57 @@ function updateHUD() {
     rescuedText.textContent =
         rescued + "/" + civilians.length;
 
-    resourcesText.textContent = resources;
+    resourcesText.textContent =
+        level === 2
+            ? resources + "/" + MAX_RESOURCES
+            : resources;
+
+    resourcesText.style.color =
+        resources <= 1 ? "#e74c3c" : "#2ecc71";
+}
+
+function useResource() {
+    if (resources <= 0) {
+        message.textContent =
+            "No resources remaining! Rescue a civilian to recover one resource.";
+        return false;
+    }
+
+    resources--;
+    updateHUD();
+
+    return true;
+}
+
+function recoverResource() {
+    const previousResources = resources;
+
+    resources = Math.min(
+        resources + 1,
+        MAX_RESOURCES
+    );
+
+    updateHUD();
+
+    if (resources > previousResources) {
+        message.textContent =
+            "Resource recovered! +1 resource. Current resources: " +
+            resources + "/" + MAX_RESOURCES;
+    }
 }
 
 function drawEnvironmentStatus() {
     if (level !== 2) return;
 
     const panelX = canvas.width - 190;
-    const panelY = canvas.height - 76;
+    const panelY = canvas.height - 92;
 
     ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-    ctx.fillRect(panelX, panelY, 180, 66);
+    ctx.fillRect(panelX, panelY, 180, 82);
 
     ctx.strokeStyle = "#64748b";
     ctx.lineWidth = 1;
-    ctx.strokeRect(panelX, panelY, 180, 66);
+    ctx.strokeRect(panelX, panelY, 180, 82);
 
     const switchActive = switches.some(sw => sw.activated);
     const gateOpen = gates.length > 0 &&
@@ -178,7 +216,7 @@ function drawEnvironmentStatus() {
     ctx.textAlign = "left";
     ctx.font = "bold 11px Arial";
     ctx.fillStyle = "white";
-    ctx.fillText("ENVIRONMENT STATUS", panelX + 10, panelY + 16);
+    ctx.fillText("MISSION STATUS", panelX + 10, panelY + 15);
 
     ctx.font = "11px Arial";
     ctx.fillStyle = switchActive ? "#2ecc71" : "#f1c40f";
@@ -186,7 +224,7 @@ function drawEnvironmentStatus() {
     ctx.fillText(
         "Switch: " + (switchActive ? "ACTIVATED" : "INACTIVE"),
         panelX + 10,
-        panelY + 36
+        panelY + 33
     );
 
     ctx.fillStyle = gateOpen ? "#2ecc71" : "#e74c3c";
@@ -194,7 +232,16 @@ function drawEnvironmentStatus() {
     ctx.fillText(
         "Gate: " + (gateOpen ? "OPEN" : "CLOSED"),
         panelX + 10,
-        panelY + 53
+        panelY + 49
+    );
+
+    ctx.fillStyle =
+        resources <= 1 ? "#e74c3c" : "#2ecc71";
+
+    ctx.fillText(
+        "Resources: " + resources + "/" + MAX_RESOURCES,
+        panelX + 10,
+        panelY + 66
     );
 }
 
@@ -276,15 +323,15 @@ function drawMap() {
     });
 
     switches.forEach(sw => {
-        // Switch glow
         ctx.beginPath();
         ctx.arc(sw.x, sw.y, 23, 0, Math.PI * 2);
+
         ctx.fillStyle = sw.activated
             ? "rgba(46, 204, 113, 0.2)"
             : "rgba(241, 196, 15, 0.2)";
+
         ctx.fill();
 
-        // Switch body
         ctx.fillStyle = sw.activated ? "#2ecc71" : "#f1c40f";
         ctx.fillRect(sw.x - 15, sw.y - 15, 30, 30);
 
@@ -299,6 +346,7 @@ function drawMap() {
 
         ctx.fillStyle = "white";
         ctx.font = "bold 10px Arial";
+
         ctx.fillText(
             sw.activated ? "ACTIVATED" : "SWITCH",
             sw.x,
@@ -367,6 +415,7 @@ function drawCivilians() {
             0,
             Math.PI * 2
         );
+
         ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
         ctx.fill();
 
@@ -673,7 +722,7 @@ function activateSwitch(sw) {
     drawGame();
 
     message.textContent =
-        "Switch activated! Gate opened successfully. You can now pass through the gate.";
+        "Switch activated! Gate opened successfully.";
 }
 
 function handleClick(event) {
@@ -687,7 +736,6 @@ function handleClick(event) {
     const x = (event.clientX - rect.left) * scaleX;
     const y = (event.clientY - rect.top) * scaleY;
 
-    // Select a civilian.
     for (const civilian of civilians) {
         if (
             !civilian.rescued &&
@@ -703,7 +751,6 @@ function handleClick(event) {
         }
     }
 
-    // Activate an environmental switch.
     for (const sw of switches) {
         if (
             !sw.activated &&
@@ -724,7 +771,7 @@ function handleClick(event) {
 
     if (level === 2 && resources <= 0) {
         message.textContent =
-            "No resources remaining! You cannot plan another route.";
+            "No resources remaining! Rescue a civilian to recover one resource.";
         return;
     }
 
@@ -736,13 +783,12 @@ function handleClick(event) {
         return;
     }
 
-    selectedCivilian.route = path;
-    selectedCivilian.moving = true;
-
-    if (level === 2) {
-        resources--;
+    if (level === 2 && !useResource()) {
+        return;
     }
 
+    selectedCivilian.route = path;
+    selectedCivilian.moving = true;
     selectedCivilian = null;
 
     updateHUD();
@@ -750,7 +796,7 @@ function handleClick(event) {
 
     message.textContent =
         level === 2
-            ? "Level 2 route planned! 1 resource used."
+            ? "Route planned! 1 resource used. Rescue civilians to recover resources."
             : "Safe route planned successfully!";
 }
 
@@ -801,7 +847,6 @@ function moveCivilians(delta) {
         civilian.x = nextX;
         civilian.y = nextY;
 
-        // Civilians can automatically activate nearby switches.
         switches.forEach(sw => {
             if (
                 !sw.activated &&
@@ -811,7 +856,6 @@ function moveCivilians(delta) {
             }
         });
 
-        // Rescue civilians inside safe zones.
         for (const zone of safeZones) {
             const rescueDistance = distance(civilian, zone);
 
@@ -828,6 +872,10 @@ function moveCivilians(delta) {
 
                 const rescuePoints = level === 2 ? 200 : 150;
                 score += rescuePoints;
+
+                if (level === 2) {
+                    recoverResource();
+                }
 
                 message.textContent =
                     `Civilian rescued! +${rescuePoints} points`;
@@ -967,7 +1015,7 @@ function nextLevel() {
 
     level = 2;
     time = 120;
-    resources = 3;
+    resources = 4;
 
     gameStarted = false;
     gameOver = false;
@@ -982,7 +1030,7 @@ function nextLevel() {
     setupLevel();
 
     message.textContent =
-        "Level 2: Rescue 6 civilians, activate the switch and open the gate.";
+        "Level 2: Rescue 6 civilians, activate the switch and manage your resources.";
 
     drawGame();
 }
@@ -1001,5 +1049,3 @@ message.textContent =
 drawGame();
 
 requestAnimationFrame(gameLoop);
-
-
