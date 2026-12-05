@@ -109,3 +109,15 @@ evacuation-planner/
 **Evacuation Planner – 2D Strategy Game**
 
 Developed as a browser-based game project using HTML, CSS, and JavaScript.
+## Final Testing
+
+The game has been reviewed for:
+
+- Gameplay functionality
+- Civilian rescue system
+- Collision detection
+- Score and timer updates
+- Level progression
+- Win and lose conditions
+- Sound effects
+- Responsive design
