@@ -1,9 +1,12 @@
 
-
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 body {
@@ -17,9 +20,11 @@ body {
     color: white;
     min-height: 100vh;
     padding: 25px 15px;
+    overflow-x: hidden;
 }
 
 .game-container {
+    width: 100%;
     max-width: 950px;
     margin: auto;
     text-align: center;
@@ -31,18 +36,19 @@ header {
 
 header h1 {
     color: #38e6a5;
-    font-size: 32px;
+    font-size: clamp(23px, 4vw, 32px);
     letter-spacing: 2px;
     margin-bottom: 8px;
 }
 
 header p {
     color: #aab8c8;
+    line-height: 1.5;
 }
 
 .subtitle {
     color: #38bdf8;
-    font-size: 20px;
+    font-size: clamp(17px, 3vw, 20px);
     font-weight: bold;
     margin-bottom: 8px;
 }
@@ -57,12 +63,13 @@ header p {
 
 .hud {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 18px;
 }
 
 .stat {
+    min-width: 0;
     background: #1e293b;
     padding: 15px 8px;
     border-radius: 10px;
@@ -79,22 +86,27 @@ header p {
 .stat strong {
     font-size: 22px;
     color: #38e6a5;
+    overflow-wrap: anywhere;
 }
 
 .game-board {
+    width: 100%;
     background: #1e293b;
     padding: 10px;
     border-radius: 12px;
     border: 2px solid #334155;
+    overflow: hidden;
 }
 
 canvas {
     display: block;
     width: 100%;
     height: auto;
+    max-width: 100%;
     background: #263746;
     border-radius: 6px;
     cursor: crosshair;
+    touch-action: manipulation;
 }
 
 .instructions {
@@ -133,6 +145,8 @@ button {
     font-weight: bold;
     cursor: pointer;
     font-size: 14px;
+    transition: background 0.2s ease, transform 0.2s ease;
+    min-height: 44px;
 }
 
 button:hover:not(:disabled) {
@@ -149,12 +163,16 @@ button:disabled {
     background: #e49a28;
 }
 
-#restartBtn:hover {
+#restartBtn:hover:not(:disabled) {
     background: #bd7815;
 }
 
 #nextBtn {
     background: #3478dc;
+}
+
+#nextBtn:hover:not(:disabled) {
+    background: #245db5;
 }
 
 #message {
@@ -164,33 +182,151 @@ button:disabled {
     background: #1e293b;
     color: #38e6a5;
     font-weight: bold;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 footer {
     margin-top: 25px;
     color: #64748b;
     font-size: 13px;
+    line-height: 1.5;
 }
 
-@media (max-width: 600px) {
-    header h1 {
-        font-size: 23px;
+/* Tablet Responsive Design */
+@media (max-width: 768px) {
+    body {
+        padding: 20px 12px;
+    }
+
+    .game-container {
+        max-width: 100%;
     }
 
     .hud {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
     }
 
     .stat {
-        padding: 12px 5px;
+        padding: 12px 6px;
+    }
+
+    .stat strong {
+        font-size: 19px;
+    }
+
+    .game-board {
+        padding: 7px;
+    }
+
+    .controls {
+        gap: 10px;
+    }
+}
+
+/* Mobile Responsive Design */
+@media (max-width: 600px) {
+    body {
+        padding: 15px 8px;
+    }
+
+    header {
+        margin-bottom: 18px;
+    }
+
+    header h1 {
+        font-size: 23px;
+        letter-spacing: 1px;
+    }
+
+    .description {
+        font-size: 13px;
+        padding: 0 5px;
+    }
+
+    .hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .stat {
+        padding: 11px 5px;
+        border-radius: 8px;
+    }
+
+    .stat span {
+        font-size: 10px;
     }
 
     .stat strong {
         font-size: 18px;
     }
 
+    .game-board {
+        padding: 5px;
+        border-radius: 8px;
+    }
+
+    .instructions {
+        padding: 13px;
+        margin-top: 15px;
+    }
+
+    .instructions p {
+        font-size: 13px;
+    }
+
+    .controls {
+        gap: 8px;
+        margin-top: 15px;
+    }
+
     .controls button {
-        flex: 1;
-        padding: 12px 10px;
+        flex: 1 1 100px;
+        padding: 12px 8px;
+        font-size: 13px;
+    }
+
+    #message {
+        padding: 12px;
+        font-size: 13px;
+    }
+}
+
+/* Very Small Mobile Screens */
+@media (max-width: 360px) {
+    body {
+        padding: 12px 5px;
+    }
+
+    header h1 {
+        font-size: 20px;
+    }
+
+    .hud {
+        gap: 6px;
+    }
+
+    .stat strong {
+        font-size: 16px;
+    }
+
+    .controls button {
+        flex-basis: 100%;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }
