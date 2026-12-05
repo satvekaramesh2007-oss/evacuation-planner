@@ -16,6 +16,7 @@ const nextBtn = document.getElementById("nextBtn");
 const TILE = 50;
 const COLS = 16;
 const ROWS = 10;
+const CIVILIAN_RADIUS = 12;
 
 let level = 1;
 let score = 0;
@@ -41,7 +42,7 @@ function createCivilian(x, y) {
     return {
         x,
         y,
-        radius: 12,
+        radius: CIVILIAN_RADIUS,
         route: [],
         rescued: false,
         moving: false,
@@ -56,7 +57,6 @@ function setupLevel() {
     walls = [];
     switches = [];
     gates = [];
-
     selectedCivilian = null;
 
     if (level === 1) {
@@ -284,9 +284,7 @@ function drawCivilians() {
         );
 
         ctx.fillStyle =
-            civilian === selectedCivilian
-                ? "#f1c40f"
-                : "#3498db";
+            civilian === selectedCivilian ? "#f1c40f" : "#3498db";
 
         ctx.fill();
 
@@ -320,12 +318,7 @@ function drawCivilians() {
         ctx.fillStyle = "white";
         ctx.font = "bold 10px Arial";
         ctx.textAlign = "center";
-
-        ctx.fillText(
-            "CIVILIAN",
-            civilian.x,
-            civilian.y + 27
-        );
+        ctx.fillText("CIVILIAN", civilian.x, civilian.y + 27);
     });
 }
 
@@ -341,43 +334,64 @@ function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+// Find the closest point on a rectangle to a circle's centre.
+function circleIntersectsRectangle(x, y, radius, rectangle) {
+    const closestX = Math.max(
+        rectangle.x,
+        Math.min(x, rectangle.x + rectangle.w)
+    );
+
+    const closestY = Math.max(
+        rectangle.y,
+        Math.min(y, rectangle.y + rectangle.h)
+    );
+
+    const dx = x - closestX;
+    const dy = y - closestY;
+
+    return dx * dx + dy * dy < radius * radius;
+}
+
+// Improved collision detection for civilians.
 function isBlocked(x, y) {
+    const radius = CIVILIAN_RADIUS;
+
+    // Canvas boundary collision.
     if (
-        x < 12 ||
-        x > canvas.width - 12 ||
-        y < 12 ||
-        y > canvas.height - 12
+        x - radius < 0 ||
+        x + radius > canvas.width ||
+        y - radius < 0 ||
+        y + radius > canvas.height
     ) {
         return true;
     }
 
+    // Wall collision.
     for (const wall of walls) {
-        if (
-            x > wall.x - 12 &&
-            x < wall.x + wall.w + 12 &&
-            y > wall.y - 12 &&
-            y < wall.y + wall.h + 12
-        ) {
+        if (circleIntersectsRectangle(x, y, radius, wall)) {
             return true;
         }
     }
 
+    // Closed gate collision.
     for (const gate of gates) {
         if (
             !gate.open &&
-            x > gate.x - 12 &&
-            x < gate.x + gate.w + 12 &&
-            y > gate.y - 12 &&
-            y < gate.y + gate.h + 12
+            circleIntersectsRectangle(x, y, radius, gate)
         ) {
             return true;
         }
     }
 
+    // Fire collision.
     for (const fire of fires) {
+        const dx = x - fire.x;
+        const dy = y - fire.y;
+        const minimumDistance = radius + fire.radius;
+
         if (
-            Math.hypot(x - fire.x, y - fire.y) <
-            fire.radius + 12
+            dx * dx + dy * dy <
+            minimumDistance * minimumDistance
         ) {
             return true;
         }
@@ -416,7 +430,7 @@ function isSameCell(a, b) {
 
 // Check whether a straight movement segment is safe.
 function segmentIsSafe(start, end) {
-    const steps = Math.ceil(distance(start, end) / 5);
+    const steps = Math.max(1, Math.ceil(distance(start, end) / 5));
 
     for (let i = 1; i <= steps; i++) {
         const ratio = i / steps;
@@ -449,13 +463,8 @@ function findPath(civilian, destination) {
         return null;
     }
 
-    if (!segmentIsSafe(civilian, startPosition)) {
-        return null;
-    }
-
-    if (!segmentIsSafe(goalPosition, destination)) {
-        return null;
-    }
+    if (!segmentIsSafe(civilian, startPosition)) return null;
+    if (!segmentIsSafe(goalPosition, destination)) return null;
 
     const openSet = [startCell];
     const cameFrom = new Map();
@@ -500,20 +509,19 @@ function findPath(civilian, destination) {
             let key = cellKey(current);
 
             while (cameFrom.has(key)) {
-                const previous = cameFrom.get(key);
+                const cellParts = key.split(",");
 
                 path.unshift(
                     getCellPosition({
-                        col: Number(key.split(",")[0]),
-                        row: Number(key.split(",")[1])
+                        col: Number(cellParts[0]),
+                        row: Number(cellParts[1])
                     })
                 );
 
-                key = cellKey(previous);
+                key = cellKey(cameFrom.get(key));
             }
 
             path.push(destination);
-
             return path;
         }
 
@@ -548,9 +556,11 @@ function findPath(civilian, destination) {
             const tentativeGScore =
                 (gScore.get(currentKey) ?? Infinity) + 1;
 
-            if (tentativeGScore < (gScore.get(neighborKey) ?? Infinity)) {
+            if (
+                tentativeGScore <
+                (gScore.get(neighborKey) ?? Infinity)
+            ) {
                 cameFrom.set(neighborKey, current);
-
                 gScore.set(neighborKey, tentativeGScore);
 
                 const heuristic =
@@ -621,16 +631,6 @@ function handleClick(event) {
 
     if (!selectedCivilian) return;
 
-    if (
-        x < 12 ||
-        x > canvas.width - 12 ||
-        y < 12 ||
-        y > canvas.height - 12
-    ) {
-        message.textContent = "Choose a destination inside the map.";
-        return;
-    }
-
     if (isBlocked(x, y)) {
         message.textContent =
             "Danger! Choose a safe destination.";
@@ -639,13 +639,10 @@ function handleClick(event) {
     }
 
     if (level === 2 && resources <= 0) {
-        message.textContent =
-            "No resources remaining!";
-
+        message.textContent = "No resources remaining!";
         return;
     }
 
-    // Find an automatic safe route using A*.
     const path = findPath(selectedCivilian, { x, y });
 
     if (!path || path.length === 0) {
@@ -707,6 +704,7 @@ function moveCivilians(delta) {
         const nextX = civilian.x + (dx / dist) * step;
         const nextY = civilian.y + (dy / dist) * step;
 
+        // Check the next position before moving.
         if (isBlocked(nextX, nextY)) {
             civilian.route = [];
             civilian.moving = false;
@@ -745,7 +743,6 @@ function moveCivilians(delta) {
                 civilian.route = [];
 
                 score += 100;
-
                 updateHUD();
             }
         });
@@ -785,7 +782,6 @@ function loseGame(reason) {
     gameStarted = false;
 
     message.textContent = reason;
-
     nextBtn.disabled = true;
 }
 
@@ -796,7 +792,6 @@ function updateTimer(delta) {
         timerAccumulator--;
 
         time--;
-
         updateHUD();
 
         if (time <= 0) {
@@ -822,7 +817,6 @@ function gameLoop(timestamp) {
     }
 
     drawGame();
-
     requestAnimationFrame(gameLoop);
 }
 
@@ -835,7 +829,6 @@ function startGame() {
         "Mission started! Rescue all civilians.";
 
     startBtn.disabled = true;
-
     lastTime = performance.now();
 }
 
