@@ -1,53 +1,111 @@
 
-# Evacuation Planner
+# 🚨 Evacuation Planner
 
-## About the Project
+A 2D strategy-based evacuation game built using HTML5, CSS3, JavaScript, and HTML5 Canvas.
 
-Evacuation Planner is a 2D strategy-based HTML5 game.
+## 📖 About the Project
 
-The player must guide civilians from dangerous areas
-to safe zones before the timer runs out.
+Evacuation Planner is an interactive 2D strategy game where players must guide civilians from dangerous areas to safe zones before the countdown timer runs out.
 
-## Genre
-Strategy
+Players need to plan safe routes, avoid fire hazards and obstacles, manage limited resources, and rescue all civilians to complete each level.
 
-## Difficulty
-Medium
+## 🎮 Game Information
 
-## Technologies Used
+- **Game Name:** Evacuation Planner
+- **Genre:** Strategy
+- **Game Type:** 2D Browser Game
+- **Difficulty:** Medium
+- **Levels:** 2
+
+## 🛠️ Technologies Used
+
 - HTML5
 - CSS3
 - JavaScript
 - HTML5 Canvas
+- Git and GitHub
 
-## Game Features
+## ✨ Game Features
 
 - Two playable levels
-- Civilian route planning
+- Interactive 2D game environment
+- Civilian selection and movement
+- Automatic route planning
 - Safe zone rescue system
-- Fire and obstacle collision
-- Environmental switches
-- Limited resources
-- Score tracking
+- Fire hazard detection
+- Wall and obstacle collision detection
+- Environmental switches and gates
+- Limited resource management
+- Score tracking system
 - Countdown timer
 - Win and lose conditions
-- Restart functionality
+- Sound effects
+- Restart and next-level functionality
+- Responsive design for different screen sizes
 
-## How to Play
+## 🕹️ How to Play
 
-1. Open the game.
-2. Click Start Game.
+1. Open the game in your browser.
+2. Click the **Start Game** button.
 3. Select a civilian.
-4. Click on a safe road destination.
-5. Guide civilians to the safe zone.
-6. Rescue all civilians before time runs out.
+4. Click a safe destination on the map.
+5. Plan routes carefully to avoid fire and obstacles.
+6. Use switches to control gates when required.
+7. Rescue all civilians before the timer runs out.
+8. Complete both levels to finish the game.
 
-## How to Run
+## 📋 Game Rules
 
-1. Download or clone this repository.
-2. Open the project folder in VS Code.
-3. Open index.html in a browser.
+- Guide civilians to the safe zones.
+- Avoid dangerous fire areas.
+- Do not move civilians through blocked paths.
+- Manage limited resources carefully.
+- Rescue all civilians before time expires.
+- Complete the objectives to win each level.
 
-## Developer
+## 💻 How to Run the Project
 
-Evacuation Planner - 2D Strategy Game
+### Option 1: Download from GitHub
+
+1. Open the project repository.
+2. Download or clone the repository.
+3. Extract the project files if downloaded as ZIP.
+4. Open the project folder in VS Code.
+5. Open `index.html` in a browser.
+
+### Option 2: Clone Using Git
+
+```bash
+git clone https://github.com/satvekaramesh2007-oss/evacuation-planner.git
+```
+
+Open the downloaded folder in VS Code and launch `index.html` in your browser.
+
+## 📁 Project Structure
+
+```text
+evacuation-planner/
+│
+├── index.html
+├── style.css
+├── game.js
+└── README.md
+```
+
+## 🌐 Live Demo
+
+[Play Evacuation Planner](https://satvekaramesh2007-oss.github.io/evacuation-planner/)
+
+## 📌 Future Improvements
+
+- Additional game levels
+- More challenging obstacles
+- Improved animations
+- Additional sound effects
+- Enhanced gameplay experience
+
+## 👨‍💻 Developer
+
+**Evacuation Planner – 2D Strategy Game**
+
+Developed as a browser-based game project using HTML, CSS, and JavaScript.
