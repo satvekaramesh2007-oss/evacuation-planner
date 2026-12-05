@@ -134,11 +134,9 @@ function updateHUD() {
 }
 
 function drawMap() {
-    // Draw game map background
     ctx.fillStyle = "#263746";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw map grid
     ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
     ctx.lineWidth = 1;
 
@@ -158,7 +156,6 @@ function drawMap() {
         ctx.stroke();
     }
 
-    // Road grid
     ctx.strokeStyle = "#465d70";
     ctx.lineWidth = 2;
 
@@ -176,7 +173,6 @@ function drawMap() {
         ctx.stroke();
     }
 
-    // Buildings / blocked roads
     walls.forEach(wall => {
         ctx.fillStyle = "#17212b";
         ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
@@ -185,7 +181,6 @@ function drawMap() {
         ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
     });
 
-    // Fires
     fires.forEach(fire => {
         ctx.fillStyle = "#e74c3c";
         ctx.beginPath();
@@ -198,7 +193,6 @@ function drawMap() {
         ctx.fill();
     });
 
-    // Safe zones
     safeZones.forEach(zone => {
         ctx.fillStyle = "#20bf6b";
         ctx.beginPath();
@@ -211,10 +205,8 @@ function drawMap() {
         ctx.fillText("SAFE", zone.x, zone.y + 4);
     });
 
-    // Switches
     switches.forEach(sw => {
         ctx.fillStyle = sw.activated ? "#2ecc71" : "#f1c40f";
-
         ctx.fillRect(sw.x - 15, sw.y - 15, 30, 30);
 
         ctx.fillStyle = "#17212b";
@@ -223,15 +215,14 @@ function drawMap() {
         ctx.fillText("SW", sw.x, sw.y + 4);
     });
 
-    // Gates
     gates.forEach(gate => {
         ctx.fillStyle = gate.open ? "#2ecc71" : "#8e44ad";
-
         ctx.fillRect(gate.x, gate.y, gate.w, gate.h);
 
         ctx.fillStyle = "white";
         ctx.font = "11px Arial";
         ctx.textAlign = "center";
+
         ctx.fillText(
             gate.open ? "OPEN" : "GATE",
             gate.x + gate.w / 2,
@@ -242,7 +233,7 @@ function drawMap() {
 
 function drawRoutes() {
     civilians.forEach(civilian => {
-        if (civilian.route.length === 0) return;
+        if (civilian.route.length === 0 || civilian.rescued) return;
 
         ctx.beginPath();
         ctx.moveTo(civilian.x, civilian.y);
@@ -254,7 +245,16 @@ function drawRoutes() {
         ctx.strokeStyle = "#f1c40f";
         ctx.lineWidth = 4;
         ctx.lineJoin = "round";
+        ctx.setLineDash([8, 5]);
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        const destination = civilian.route[civilian.route.length - 1];
+
+        ctx.beginPath();
+        ctx.arc(destination.x, destination.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#f1c40f";
+        ctx.fill();
     });
 }
 
@@ -262,7 +262,6 @@ function drawCivilians() {
     civilians.forEach(civilian => {
         if (civilian.rescued) return;
 
-        // Character shadow
         ctx.beginPath();
         ctx.arc(
             civilian.x,
@@ -271,10 +270,10 @@ function drawCivilians() {
             0,
             Math.PI * 2
         );
+
         ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
         ctx.fill();
 
-        // Character body
         ctx.beginPath();
         ctx.arc(
             civilian.x,
@@ -291,37 +290,20 @@ function drawCivilians() {
 
         ctx.fill();
 
-        // Character border
         ctx.strokeStyle = "white";
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Character face
         ctx.fillStyle = "#ffffff";
 
-        // Left eye
         ctx.beginPath();
-        ctx.arc(
-            civilian.x - 4,
-            civilian.y - 3,
-            1.5,
-            0,
-            Math.PI * 2
-        );
+        ctx.arc(civilian.x - 4, civilian.y - 3, 1.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Right eye
         ctx.beginPath();
-        ctx.arc(
-            civilian.x + 4,
-            civilian.y - 3,
-            1.5,
-            0,
-            Math.PI * 2
-        );
+        ctx.arc(civilian.x + 4, civilian.y - 3, 1.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Smile
         ctx.beginPath();
         ctx.arc(
             civilian.x,
@@ -330,11 +312,11 @@ function drawCivilians() {
             0.2,
             Math.PI - 0.2
         );
+
         ctx.strokeStyle = "white";
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Civilian label
         ctx.fillStyle = "white";
         ctx.font = "bold 10px Arial";
         ctx.textAlign = "center";
@@ -356,13 +338,19 @@ function drawGame() {
 }
 
 function distance(a, b) {
-    return Math.hypot(
-        a.x - b.x,
-        a.y - b.y
-    );
+    return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function isBlocked(x, y) {
+    if (
+        x < 12 ||
+        x > canvas.width - 12 ||
+        y < 12 ||
+        y > canvas.height - 12
+    ) {
+        return true;
+    }
+
     for (const wall of walls) {
         if (
             x > wall.x - 12 &&
@@ -388,10 +376,8 @@ function isBlocked(x, y) {
 
     for (const fire of fires) {
         if (
-            Math.hypot(
-                x - fire.x,
-                y - fire.y
-            ) < fire.radius + 12
+            Math.hypot(x - fire.x, y - fire.y) <
+            fire.radius + 12
         ) {
             return true;
         }
@@ -400,19 +386,43 @@ function isBlocked(x, y) {
     return false;
 }
 
-function routeIsSafe(civilian, point) {
-    const from = {
-        x: civilian.x,
-        y: civilian.y
-    };
+// Convert a map position into a grid cell.
+function getGridCell(x, y) {
+    const col = Math.round((x - TILE / 2) / TILE);
+    const row = Math.round((y - TILE / 2) / TILE);
 
-    const steps = Math.ceil(distance(from, point) / 5);
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+        return null;
+    }
+
+    return { col, row };
+}
+
+// Convert a grid cell into its centre position.
+function getCellPosition(cell) {
+    return {
+        x: cell.col * TILE + TILE / 2,
+        y: cell.row * TILE + TILE / 2
+    };
+}
+
+function cellKey(cell) {
+    return cell.col + "," + cell.row;
+}
+
+function isSameCell(a, b) {
+    return a.col === b.col && a.row === b.row;
+}
+
+// Check whether a straight movement segment is safe.
+function segmentIsSafe(start, end) {
+    const steps = Math.ceil(distance(start, end) / 5);
 
     for (let i = 1; i <= steps; i++) {
         const ratio = i / steps;
 
-        const x = from.x + (point.x - from.x) * ratio;
-        const y = from.y + (point.y - from.y) * ratio;
+        const x = start.x + (end.x - start.x) * ratio;
+        const y = start.y + (end.y - start.y) * ratio;
 
         if (isBlocked(x, y)) {
             return false;
@@ -420,6 +430,146 @@ function routeIsSafe(civilian, point) {
     }
 
     return true;
+}
+
+// A* pathfinding: finds a safe route around obstacles.
+function findPath(civilian, destination) {
+    const startCell = getGridCell(civilian.x, civilian.y);
+    const goalCell = getGridCell(destination.x, destination.y);
+
+    if (!startCell || !goalCell) return null;
+
+    const startPosition = getCellPosition(startCell);
+    const goalPosition = getCellPosition(goalCell);
+
+    if (
+        isBlocked(startPosition.x, startPosition.y) ||
+        isBlocked(goalPosition.x, goalPosition.y)
+    ) {
+        return null;
+    }
+
+    if (!segmentIsSafe(civilian, startPosition)) {
+        return null;
+    }
+
+    if (!segmentIsSafe(goalPosition, destination)) {
+        return null;
+    }
+
+    const openSet = [startCell];
+    const cameFrom = new Map();
+
+    const gScore = new Map();
+    const fScore = new Map();
+
+    gScore.set(cellKey(startCell), 0);
+
+    fScore.set(
+        cellKey(startCell),
+        Math.abs(startCell.col - goalCell.col) +
+        Math.abs(startCell.row - goalCell.row)
+    );
+
+    const directions = [
+        { col: 0, row: -1 },
+        { col: 0, row: 1 },
+        { col: -1, row: 0 },
+        { col: 1, row: 0 }
+    ];
+
+    while (openSet.length > 0) {
+        let bestIndex = 0;
+
+        for (let i = 1; i < openSet.length; i++) {
+            const currentScore =
+                fScore.get(cellKey(openSet[i])) ?? Infinity;
+
+            const bestScore =
+                fScore.get(cellKey(openSet[bestIndex])) ?? Infinity;
+
+            if (currentScore < bestScore) {
+                bestIndex = i;
+            }
+        }
+
+        const current = openSet.splice(bestIndex, 1)[0];
+
+        if (isSameCell(current, goalCell)) {
+            const path = [];
+            let key = cellKey(current);
+
+            while (cameFrom.has(key)) {
+                const previous = cameFrom.get(key);
+
+                path.unshift(
+                    getCellPosition({
+                        col: Number(key.split(",")[0]),
+                        row: Number(key.split(",")[1])
+                    })
+                );
+
+                key = cellKey(previous);
+            }
+
+            path.push(destination);
+
+            return path;
+        }
+
+        for (const direction of directions) {
+            const neighbor = {
+                col: current.col + direction.col,
+                row: current.row + direction.row
+            };
+
+            if (
+                neighbor.col < 0 ||
+                neighbor.col >= COLS ||
+                neighbor.row < 0 ||
+                neighbor.row >= ROWS
+            ) {
+                continue;
+            }
+
+            const neighborPosition = getCellPosition(neighbor);
+            const currentPosition = getCellPosition(current);
+
+            if (
+                isBlocked(neighborPosition.x, neighborPosition.y) ||
+                !segmentIsSafe(currentPosition, neighborPosition)
+            ) {
+                continue;
+            }
+
+            const currentKey = cellKey(current);
+            const neighborKey = cellKey(neighbor);
+
+            const tentativeGScore =
+                (gScore.get(currentKey) ?? Infinity) + 1;
+
+            if (tentativeGScore < (gScore.get(neighborKey) ?? Infinity)) {
+                cameFrom.set(neighborKey, current);
+
+                gScore.set(neighborKey, tentativeGScore);
+
+                const heuristic =
+                    Math.abs(neighbor.col - goalCell.col) +
+                    Math.abs(neighbor.row - goalCell.row);
+
+                fScore.set(
+                    neighborKey,
+                    tentativeGScore + heuristic
+                );
+
+                if (!openSet.some(cell => isSameCell(cell, neighbor))) {
+                    openSet.push(neighbor);
+                }
+            }
+        }
+    }
+
+    return null;
 }
 
 function handleClick(event) {
@@ -433,7 +583,7 @@ function handleClick(event) {
     const x = (event.clientX - rect.left) * scaleX;
     const y = (event.clientY - rect.top) * scaleY;
 
-    // Select civilian
+    // Select civilian.
     for (const civilian of civilians) {
         if (
             !civilian.rescued &&
@@ -442,13 +592,14 @@ function handleClick(event) {
             selectedCivilian = civilian;
 
             message.textContent =
-                "Civilian selected! Click a safe road destination.";
+                "Civilian selected! Click a destination for automatic route planning.";
 
+            drawGame();
             return;
         }
     }
 
-    // Activate switches
+    // Activate switches.
     for (const sw of switches) {
         if (
             !sw.activated &&
@@ -470,40 +621,41 @@ function handleClick(event) {
 
     if (!selectedCivilian) return;
 
-    // Assign route
     if (
-        x < 15 ||
-        x > canvas.width - 15 ||
-        y < 15 ||
-        y > canvas.height - 15
-    ) return;
+        x < 12 ||
+        x > canvas.width - 12 ||
+        y < 12 ||
+        y > canvas.height - 12
+    ) {
+        message.textContent = "Choose a destination inside the map.";
+        return;
+    }
 
     if (isBlocked(x, y)) {
         message.textContent =
-            "Danger! Choose another road.";
+            "Danger! Choose a safe destination.";
 
         return;
     }
 
-    if (resources <= 0 && level === 2) {
+    if (level === 2 && resources <= 0) {
         message.textContent =
             "No resources remaining!";
 
         return;
     }
 
-    if (!routeIsSafe(selectedCivilian, { x, y })) {
+    // Find an automatic safe route using A*.
+    const path = findPath(selectedCivilian, { x, y });
+
+    if (!path || path.length === 0) {
         message.textContent =
-            "Route blocked! Choose a safer destination.";
+            "No safe route found! Choose another destination.";
 
         return;
     }
 
-    selectedCivilian.route = [
-        ...selectedCivilian.route,
-        { x, y }
-    ];
-
+    selectedCivilian.route = path;
     selectedCivilian.moving = true;
 
     if (level === 2) {
@@ -516,7 +668,7 @@ function handleClick(event) {
     drawGame();
 
     message.textContent =
-        "Route assigned successfully!";
+        "Safe route planned successfully!";
 }
 
 function moveCivilians(delta) {
@@ -525,7 +677,9 @@ function moveCivilians(delta) {
             !civilian.moving ||
             civilian.rescued ||
             civilian.route.length === 0
-        ) return;
+        ) {
+            return;
+        }
 
         const target = civilian.route[0];
 
@@ -547,29 +701,26 @@ function moveCivilians(delta) {
             return;
         }
 
-        // Calculate smooth movement toward the next waypoint
         const movementSpeed = civilian.speed * delta;
         const step = Math.min(movementSpeed, dist);
 
         const nextX = civilian.x + (dx / dist) * step;
         const nextY = civilian.y + (dy / dist) * step;
 
-        // Check for obstacles before changing position
         if (isBlocked(nextX, nextY)) {
             civilian.route = [];
             civilian.moving = false;
 
             message.textContent =
-                "Route blocked! Plan another route.";
+                "Route blocked! Please plan another route.";
 
             return;
         }
 
-        // Apply movement after obstacle check
         civilian.x = nextX;
         civilian.y = nextY;
 
-        // Switch activation
+        // Activate switches when a civilian reaches them.
         switches.forEach(sw => {
             if (
                 !sw.activated &&
@@ -586,7 +737,7 @@ function moveCivilians(delta) {
             }
         });
 
-        // Safe zone check
+        // Rescue civilians inside safe zones.
         safeZones.forEach(zone => {
             if (distance(civilian, zone) < zone.radius) {
                 civilian.rescued = true;
@@ -608,6 +759,8 @@ function moveCivilians(delta) {
 }
 
 function winGame() {
+    if (gameOver) return;
+
     gameOver = true;
     gameWon = true;
     gameStarted = false;
@@ -648,19 +801,18 @@ function updateTimer(delta) {
 
         if (time <= 0) {
             time = 0;
+            updateHUD();
 
             loseGame("TIME OVER! Mission failed.");
-
             return;
         }
     }
 }
 
 function gameLoop(timestamp) {
-    const delta = Math.min(
-        (timestamp - lastTime) / 1000,
-        0.05
-    );
+    const delta = lastTime
+        ? Math.min((timestamp - lastTime) / 1000, 0.05)
+        : 0;
 
     lastTime = timestamp;
 
@@ -698,6 +850,7 @@ function restartGame() {
     gameWon = false;
 
     timerAccumulator = 0;
+    lastTime = 0;
 
     startBtn.disabled = false;
     nextBtn.disabled = true;
@@ -735,13 +888,11 @@ function nextLevel() {
 canvas.addEventListener("click", handleClick);
 
 startBtn.addEventListener("click", startGame);
-
 restartBtn.addEventListener("click", restartGame);
-
 nextBtn.addEventListener("click", nextLevel);
 
 setupLevel();
-
 drawGame();
 
 requestAnimationFrame(gameLoop);
+
