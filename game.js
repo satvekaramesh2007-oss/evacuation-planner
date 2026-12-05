@@ -84,7 +84,6 @@ function setupLevel() {
 
         resources = 5;
     } else {
-        // Level 2: Advanced rescue mission.
         civilians = [
             createCivilian(75, 75),
             createCivilian(75, 175),
@@ -112,11 +111,23 @@ function setupLevel() {
         ];
 
         switches = [
-            { x: 350, y: 400, activated: false }
+            {
+                x: 350,
+                y: 400,
+                activated: false,
+                label: "MAIN SWITCH"
+            }
         ];
 
         gates = [
-            { x: 450, y: 100, w: 50, h: 50, open: false }
+            {
+                x: 450,
+                y: 100,
+                w: 50,
+                h: 50,
+                open: false,
+                label: "MAIN GATE"
+            }
         ];
 
         resources = 3;
@@ -145,6 +156,46 @@ function updateHUD() {
         rescued + "/" + civilians.length;
 
     resourcesText.textContent = resources;
+}
+
+function drawEnvironmentStatus() {
+    if (level !== 2) return;
+
+    const panelX = canvas.width - 190;
+    const panelY = canvas.height - 76;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.fillRect(panelX, panelY, 180, 66);
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(panelX, panelY, 180, 66);
+
+    const switchActive = switches.some(sw => sw.activated);
+    const gateOpen = gates.length > 0 &&
+        gates.every(gate => gate.open);
+
+    ctx.textAlign = "left";
+    ctx.font = "bold 11px Arial";
+    ctx.fillStyle = "white";
+    ctx.fillText("ENVIRONMENT STATUS", panelX + 10, panelY + 16);
+
+    ctx.font = "11px Arial";
+    ctx.fillStyle = switchActive ? "#2ecc71" : "#f1c40f";
+
+    ctx.fillText(
+        "Switch: " + (switchActive ? "ACTIVATED" : "INACTIVE"),
+        panelX + 10,
+        panelY + 36
+    );
+
+    ctx.fillStyle = gateOpen ? "#2ecc71" : "#e74c3c";
+
+    ctx.fillText(
+        "Gate: " + (gateOpen ? "OPEN" : "CLOSED"),
+        panelX + 10,
+        panelY + 53
+    );
 }
 
 function drawMap() {
@@ -225,8 +276,21 @@ function drawMap() {
     });
 
     switches.forEach(sw => {
+        // Switch glow
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, 23, 0, Math.PI * 2);
+        ctx.fillStyle = sw.activated
+            ? "rgba(46, 204, 113, 0.2)"
+            : "rgba(241, 196, 15, 0.2)";
+        ctx.fill();
+
+        // Switch body
         ctx.fillStyle = sw.activated ? "#2ecc71" : "#f1c40f";
         ctx.fillRect(sw.x - 15, sw.y - 15, 30, 30);
+
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sw.x - 15, sw.y - 15, 30, 30);
 
         ctx.fillStyle = "#17212b";
         ctx.font = "bold 11px Arial";
@@ -234,11 +298,11 @@ function drawMap() {
         ctx.fillText("SW", sw.x, sw.y + 4);
 
         ctx.fillStyle = "white";
-        ctx.font = "10px Arial";
+        ctx.font = "bold 10px Arial";
         ctx.fillText(
-            sw.activated ? "ACTIVE" : "SWITCH",
+            sw.activated ? "ACTIVATED" : "SWITCH",
             sw.x,
-            sw.y + 27
+            sw.y + 29
         );
     });
 
@@ -246,16 +310,22 @@ function drawMap() {
         ctx.fillStyle = gate.open ? "#2ecc71" : "#8e44ad";
         ctx.fillRect(gate.x, gate.y, gate.w, gate.h);
 
+        ctx.strokeStyle = gate.open ? "#a7f3d0" : "#d8b4fe";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(gate.x, gate.y, gate.w, gate.h);
+
         ctx.fillStyle = "white";
-        ctx.font = "11px Arial";
+        ctx.font = "bold 11px Arial";
         ctx.textAlign = "center";
 
         ctx.fillText(
-            gate.open ? "OPEN" : "GATE",
+            gate.open ? "OPEN" : "CLOSED",
             gate.x + gate.w / 2,
             gate.y + gate.h / 2 + 4
         );
     });
+
+    drawEnvironmentStatus();
 }
 
 function drawRoutes() {
@@ -599,10 +669,11 @@ function activateSwitch(sw) {
         gate.open = true;
     });
 
-    message.textContent =
-        "Switch activated! Gate opened successfully.";
-
+    updateHUD();
     drawGame();
+
+    message.textContent =
+        "Switch activated! Gate opened successfully. You can now pass through the gate.";
 }
 
 function handleClick(event) {
@@ -616,6 +687,7 @@ function handleClick(event) {
     const x = (event.clientX - rect.left) * scaleX;
     const y = (event.clientY - rect.top) * scaleY;
 
+    // Select a civilian.
     for (const civilian of civilians) {
         if (
             !civilian.rescued &&
@@ -631,6 +703,7 @@ function handleClick(event) {
         }
     }
 
+    // Activate an environmental switch.
     for (const sw of switches) {
         if (
             !sw.activated &&
@@ -728,6 +801,7 @@ function moveCivilians(delta) {
         civilian.x = nextX;
         civilian.y = nextY;
 
+        // Civilians can automatically activate nearby switches.
         switches.forEach(sw => {
             if (
                 !sw.activated &&
@@ -737,6 +811,7 @@ function moveCivilians(delta) {
             }
         });
 
+        // Rescue civilians inside safe zones.
         for (const zone of safeZones) {
             const rescueDistance = distance(civilian, zone);
 
