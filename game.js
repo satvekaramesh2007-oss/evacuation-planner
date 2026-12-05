@@ -735,17 +735,30 @@ function moveCivilians(delta) {
             }
         });
 
-        // Rescue civilians inside safe zones.
-        safeZones.forEach(zone => {
-            if (distance(civilian, zone) < zone.radius) {
-                civilian.rescued = true;
-                civilian.moving = false;
-                civilian.route = [];
+        // Improved safe zone rescue detection.
+for (const zone of safeZones) {
+    const rescueDistance = distance(civilian, zone);
 
-                score += 100;
-                updateHUD();
-            }
-        });
+    if (
+        !civilian.rescued &&
+        rescueDistance <= zone.radius - civilian.radius
+    ) {
+        civilian.rescued = true;
+        civilian.moving = false;
+        civilian.route = [];
+
+        civilian.x = zone.x;
+        civilian.y = zone.y;
+
+        score += 100;
+
+        message.textContent =
+            "Civilian successfully rescued! +100 points";
+
+        updateHUD();
+        break;
+    }
+}
     });
 
     const rescued = civilians.filter(c => c.rescued).length;
