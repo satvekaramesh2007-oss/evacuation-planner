@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evacuation Planner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="game-container">
+
+        <header>
+            <h1>EVACUATION PLANNER</h1>
+            <p>Rescue civilians. Reach the safe zone!</p>
+        </header>
+
+        <div class="hud">
+            <div class="stat">
+                <span>LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="stat">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="stat">
+                <span>TIME</span>
+                <strong id="timer">90</strong>
+            </div>
+
+            <div class="stat">
+                <span>RESCUED</span>
+                <strong id="rescued">0/5</strong>
+            </div>
+
+            <div class="stat">
+                <span>RESOURCES</span>
+                <strong id="resources">5</strong>
+            </div>
+        </div>
+
+        <div class="game-board">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+        </div>
+
+        <div class="instructions">
+            <h3>How to Play</h3>
+            <p>1. Click a civilian to select.</p>
+            <p>2. Click on a road to create a route.</p>
+            <p>3. Guide civilians to the green safe zone.</p>
+            <p>4. Avoid fire and blocked roads.</p>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn">Start Game</button>
+            <button id="restartBtn">Restart</button>
+            <button id="nextBtn" disabled>Next Level</button>
+        </div>
+
+        <div id="message">
+            Press Start Game to begin your mission!
+        </div>
+
+        <footer>
+            <p>Evacuation Planner | 2D Strategy Game</p>
+        </footer>
+
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

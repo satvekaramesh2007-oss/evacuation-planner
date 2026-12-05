@@ -1,0 +1,175 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    min-height: 100vh;
+    padding: 25px 15px;
+}
+
+.game-container {
+    max-width: 950px;
+    margin: auto;
+    text-align: center;
+}
+
+header {
+    margin-bottom: 25px;
+}
+
+header h1 {
+    color: #38e6a5;
+    font-size: 32px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #aab8c8;
+}
+
+.hud {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.stat {
+    background: #1e293b;
+    padding: 15px 8px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+}
+
+.stat span {
+    display: block;
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+}
+
+.stat strong {
+    font-size: 22px;
+    color: #38e6a5;
+}
+
+.game-board {
+    background: #1e293b;
+    padding: 10px;
+    border-radius: 12px;
+    border: 2px solid #334155;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #263746;
+    border-radius: 6px;
+    cursor: crosshair;
+}
+
+.instructions {
+    margin-top: 20px;
+    padding: 18px;
+    background: #1e293b;
+    border-radius: 10px;
+    text-align: left;
+    line-height: 1.8;
+}
+
+.instructions h3 {
+    color: #38e6a5;
+    margin-bottom: 8px;
+}
+
+.instructions p {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    padding: 13px 25px;
+    border-radius: 8px;
+    background: #16a36b;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover:not(:disabled) {
+    background: #0e8052;
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#restartBtn {
+    background: #e49a28;
+}
+
+#restartBtn:hover {
+    background: #bd7815;
+}
+
+#nextBtn {
+    background: #3478dc;
+}
+
+#message {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #38e6a5;
+    font-weight: bold;
+}
+
+footer {
+    margin-top: 25px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 23px;
+    }
+
+    .hud {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .stat {
+        padding: 12px 5px;
+    }
+
+    .stat strong {
+        font-size: 18px;
+    }
+
+    .controls button {
+        flex: 1;
+        padding: 12px 10px;
+    }
+}
