@@ -467,12 +467,72 @@ function drawCivilians() {
     });
 }
 
+function drawEndScreen() {
+    if (!gameOver) return;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const panelWidth = 390;
+    const panelHeight = 190;
+
+    const panelX = (canvas.width - panelWidth) / 2;
+    const panelY = (canvas.height - panelHeight) / 2;
+
+    ctx.fillStyle = "#17212b";
+    ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.strokeStyle = gameWon ? "#2ecc71" : "#e74c3c";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = gameWon ? "#2ecc71" : "#e74c3c";
+    ctx.font = "bold 30px Arial";
+
+    ctx.fillText(
+        gameWon ? "MISSION SUCCESS!" : "GAME OVER",
+        canvas.width / 2,
+        panelY + 55
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 17px Arial";
+
+    ctx.fillText(
+        gameWon
+            ? (level === 1 ? "Level 1 Completed!" : "All Levels Completed!")
+            : "Mission Failed!",
+        canvas.width / 2,
+        panelY + 95
+    );
+
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#cbd5e1";
+
+    ctx.fillText(
+        "Final Score: " + score.toLocaleString(),
+        canvas.width / 2,
+        panelY + 128
+    );
+
+    ctx.fillText(
+        gameWon
+            ? "Click Next Level or Restart to play again."
+            : "Click Restart to try again.",
+        canvas.width / 2,
+        panelY + 158
+    );
+}
+
 function drawGame() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     drawMap();
     drawRoutes();
     drawCivilians();
+    drawEndScreen();
 }
 
 function distance(a, b) {
@@ -710,7 +770,7 @@ function findPath(civilian, destination) {
 }
 
 function activateSwitch(sw) {
-    if (sw.activated) return;
+    if (sw.activated || gameOver) return;
 
     sw.activated = true;
 
@@ -771,7 +831,7 @@ function handleClick(event) {
 
     if (level === 2 && resources <= 0) {
         message.textContent =
-            "No resources remaining! Rescue a civilian to recover one resource.";
+            "No resources remaining! Rescue a moving civilian to recover one resource.";
         return;
     }
 
@@ -892,6 +952,19 @@ function moveCivilians(delta) {
 
     if (rescued === civilians.length) {
         winGame();
+        return;
+    }
+
+    // If no resources are left and no civilian is moving,
+    // the player cannot plan another route.
+    if (
+        level === 2 &&
+        resources <= 0 &&
+        !civilians.some(civilian => civilian.moving && !civilian.rescued)
+    ) {
+        loseGame(
+            "MISSION FAILED! No resources or active routes remaining. Restart and try again."
+        );
     }
 }
 
@@ -901,6 +974,13 @@ function winGame() {
     gameOver = true;
     gameWon = true;
     gameStarted = false;
+    selectedCivilian = null;
+
+    // Stop all civilian movement.
+    civilians.forEach(civilian => {
+        civilian.moving = false;
+        civilian.route = [];
+    });
 
     if (level === 1) {
         score += 250;
@@ -916,17 +996,36 @@ function winGame() {
             "LEVEL 2 COMPLETED! +500 completion bonus! Congratulations!";
     }
 
+    // Time bonus.
     score += time * 5;
 
+    startBtn.disabled = true;
+
     updateHUD();
+    drawGame();
 }
 
 function loseGame(reason) {
+    if (gameOver) return;
+
     gameOver = true;
+    gameWon = false;
     gameStarted = false;
+    selectedCivilian = null;
+
+    // Stop all civilian movement.
+    civilians.forEach(civilian => {
+        civilian.moving = false;
+        civilian.route = [];
+    });
+
+    startBtn.disabled = true;
+    nextBtn.disabled = true;
 
     message.textContent = reason;
-    nextBtn.disabled = true;
+
+    updateHUD();
+    drawGame();
 }
 
 function updateTimer(delta) {
@@ -947,7 +1046,7 @@ function updateTimer(delta) {
 
             updateHUD();
 
-            loseGame("TIME OVER! Mission failed.");
+            loseGame("TIME OVER! Mission failed. Click Restart to try again.");
             return;
         }
     }
@@ -1011,7 +1110,7 @@ function restartGame() {
 }
 
 function nextLevel() {
-    if (level !== 1 || !gameWon) return;
+    if (level !== 1 || !gameWon || !gameOver) return;
 
     level = 2;
     time = 120;
@@ -1042,6 +1141,9 @@ restartBtn.addEventListener("click", restartGame);
 nextBtn.addEventListener("click", nextLevel);
 
 setupLevel();
+
+startBtn.disabled = false;
+nextBtn.disabled = true;
 
 message.textContent =
     "Level 1: Rescue 5 civilians, avoid fires and reach the safe zone.";
