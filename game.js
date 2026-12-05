@@ -316,14 +316,27 @@ function drawRoutes() {
     });
 }
 
+
 function drawCivilians() {
 
     civilians.forEach(civilian => {
 
         if (civilian.rescued) return;
 
+        // Character shadow
         ctx.beginPath();
+        ctx.arc(
+            civilian.x,
+            civilian.y + 3,
+            civilian.radius,
+            0,
+            Math.PI * 2
+        );
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+        ctx.fill();
 
+        // Character body
+        ctx.beginPath();
         ctx.arc(
             civilian.x,
             civilian.y,
@@ -339,21 +352,62 @@ function drawCivilians() {
 
         ctx.fill();
 
+        // Character border
         ctx.strokeStyle = "white";
         ctx.lineWidth = 2;
         ctx.stroke();
 
+        // Character face
+        ctx.fillStyle = "#ffffff";
+
+        // Left eye
+        ctx.beginPath();
+        ctx.arc(
+            civilian.x - 4,
+            civilian.y - 3,
+            1.5,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // Right eye
+        ctx.beginPath();
+        ctx.arc(
+            civilian.x + 4,
+            civilian.y - 3,
+            1.5,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // Smile
+        ctx.beginPath();
+        ctx.arc(
+            civilian.x,
+            civilian.y + 1,
+            4,
+            0.2,
+            Math.PI - 0.2
+        );
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Civilian label
         ctx.fillStyle = "white";
-        ctx.font = "bold 12px Arial";
+        ctx.font = "bold 10px Arial";
         ctx.textAlign = "center";
 
         ctx.fillText(
-            "P",
+            "CIVILIAN",
             civilian.x,
-            civilian.y + 4
+            civilian.y + 27
         );
     });
 }
+
 
 function drawGame() {
 
