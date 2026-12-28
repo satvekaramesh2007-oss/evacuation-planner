@@ -1203,7 +1203,7 @@ function nextLevel() {
 
 canvas.addEventListener("click", handleClick);
 
-startBtn.addEventListener("click", startGame);
+startBtn.addEventListener("click", startGame)
 restartBtn.addEventListener("click", restartGame);
 nextBtn.addEventListener("click", nextLevel);
 
